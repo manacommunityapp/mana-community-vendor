@@ -1,7 +1,7 @@
 package com.manacommunity.api.vendor.controller;
 
-import com.manacommunity.api.user.model.AppUser;
-import com.manacommunity.api.user.security.UserPrincipal;
+import com.manacommunity.common.user.model.AppUser;
+import com.manacommunity.common.user.security.UserPrincipal;
 import com.manacommunity.api.user.service.LoggedInUserService;
 import com.manacommunity.api.vendor.dto.BookingRequest;
 import com.manacommunity.api.vendor.dto.BookingResponse;
@@ -55,9 +55,11 @@ public class VmsBookingController {
             @PathVariable Long vendorId,
             @RequestParam(required = false) String status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
         PageRequest pageable = PageRequest.of(page, Math.min(size, 50), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return ResponseEntity.ok(bookingService.getVendorBookings(vendorId, status, pageable));
+        return ResponseEntity.ok(bookingService.getVendorBookings(vendorId, user.getCommunity().getId(), status, pageable));
     }
 
     @GetMapping("/{id}")
@@ -90,3 +92,4 @@ public class VmsBookingController {
         return ResponseEntity.ok(bookingService.updateStatus(id, status, user.getCommunity().getId(), reason));
     }
 }
+

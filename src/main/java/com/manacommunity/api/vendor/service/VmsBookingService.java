@@ -1,8 +1,8 @@
 package com.manacommunity.api.vendor.service;
 
-import com.manacommunity.api.exception.ResourceNotFoundException;
-import com.manacommunity.api.model.Community;
-import com.manacommunity.api.user.model.AppUser;
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.model.Community;
+import com.manacommunity.common.user.model.AppUser;
 import com.manacommunity.api.vendor.dto.BookingRequest;
 import com.manacommunity.api.vendor.dto.BookingResponse;
 import com.manacommunity.api.vendor.entity.*;
@@ -45,6 +45,13 @@ public class VmsBookingService {
     }
 
     @Transactional(readOnly = true)
+    public Page<BookingResponse> getVendorBookings(Long vendorId, Long communityId, String status, Pageable pageable) {
+        vendorRepo.findByIdAndCommunityId(vendorId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
+        return getVendorBookings(vendorId, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public Page<BookingResponse> getUserBookings(Long userId, String status, Pageable pageable) {
         if (status != null && !status.isBlank()) {
             return bookingRepo.findByUserIdAndStatus(userId, VmsBooking.BookingStatus.valueOf(status), pageable)
@@ -61,10 +68,13 @@ public class VmsBookingService {
 
     @Transactional
     public BookingResponse create(BookingRequest req, AppUser user, Community community) {
-        VmsVendor vendor = vendorRepo.findById(req.getVendorId())
+        VmsVendor vendor = vendorRepo.findByIdAndCommunityId(req.getVendorId(), community.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor", req.getVendorId()));
-        VmsVendorService service = serviceRepo.findById(req.getServiceId())
+        VmsVendorService service = serviceRepo.findByIdAndCommunityId(req.getServiceId(), community.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Service", req.getServiceId()));
+        if (service.getVendor() != null && !service.getVendor().getId().equals(vendor.getId())) {
+            throw new ResourceNotFoundException("Service", req.getServiceId());
+        }
 
         String bookingNumber = "BK-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
 
@@ -132,3 +142,4 @@ public class VmsBookingService {
                 .build();
     }
 }
+

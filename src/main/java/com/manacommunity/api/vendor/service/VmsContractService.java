@@ -1,8 +1,8 @@
 package com.manacommunity.api.vendor.service;
 
-import com.manacommunity.api.exception.ResourceNotFoundException;
-import com.manacommunity.api.model.Community;
-import com.manacommunity.api.user.model.AppUser;
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.model.Community;
+import com.manacommunity.common.user.model.AppUser;
 import com.manacommunity.api.vendor.dto.ContractRequest;
 import com.manacommunity.api.vendor.dto.ContractResponse;
 import com.manacommunity.api.vendor.entity.VmsContract;
@@ -39,6 +39,13 @@ public class VmsContractService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ContractResponse> getVendorContracts(Long vendorId, Long communityId, Pageable pageable) {
+        vendorRepo.findByIdAndCommunityId(vendorId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
+        return getVendorContracts(vendorId, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public ContractResponse getById(Long id, Long communityId) {
         return toResponse(contractRepo.findByIdAndCommunityId(id, communityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Contract", id)));
@@ -46,7 +53,7 @@ public class VmsContractService {
 
     @Transactional
     public ContractResponse create(ContractRequest req, AppUser createdBy, Community community) {
-        VmsVendor vendor = vendorRepo.findById(req.getVendorId())
+        VmsVendor vendor = vendorRepo.findByIdAndCommunityId(req.getVendorId(), community.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor", req.getVendorId()));
 
         String contractNumber = "CT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -102,3 +109,4 @@ public class VmsContractService {
                 .build();
     }
 }
+

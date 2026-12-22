@@ -1,8 +1,8 @@
 package com.manacommunity.api.vendor.service;
 
-import com.manacommunity.api.exception.ResourceNotFoundException;
-import com.manacommunity.api.model.Community;
-import com.manacommunity.api.user.model.AppUser;
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.model.Community;
+import com.manacommunity.common.user.model.AppUser;
 import com.manacommunity.api.vendor.dto.PaymentRequest;
 import com.manacommunity.api.vendor.dto.PaymentResponse;
 import com.manacommunity.api.vendor.entity.*;
@@ -34,6 +34,13 @@ public class VmsPaymentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<PaymentResponse> getVendorPayments(Long vendorId, Long communityId, Pageable pageable) {
+        vendorRepo.findByIdAndCommunityId(vendorId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
+        return getVendorPayments(vendorId, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public PaymentResponse getById(Long id, Long communityId) {
         return toResponse(paymentRepo.findByIdAndCommunityId(id, communityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment", id)));
@@ -41,7 +48,7 @@ public class VmsPaymentService {
 
     @Transactional
     public PaymentResponse recordPayment(PaymentRequest req, AppUser processedBy, Community community) {
-        VmsVendor vendor = vendorRepo.findById(req.getVendorId())
+        VmsVendor vendor = vendorRepo.findByIdAndCommunityId(req.getVendorId(), community.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor", req.getVendorId()));
 
         String paymentNumber = "PAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
@@ -61,7 +68,7 @@ public class VmsPaymentService {
                 .build();
 
         if (req.getInvoiceId() != null) {
-            VmsInvoice invoice = invoiceRepo.findById(req.getInvoiceId())
+            VmsInvoice invoice = invoiceRepo.findByIdAndCommunityId(req.getInvoiceId(), community.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Invoice", req.getInvoiceId()));
             payment.setInvoice(invoice);
         }
@@ -104,3 +111,4 @@ public class VmsPaymentService {
                 .build();
     }
 }
+

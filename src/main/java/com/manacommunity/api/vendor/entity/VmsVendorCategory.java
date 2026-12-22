@@ -1,6 +1,6 @@
 package com.manacommunity.api.vendor.entity;
 
-import com.manacommunity.api.model.Community;
+import com.manacommunity.common.model.Community;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -38,9 +38,9 @@ public class VmsVendorCategory {
     @Builder.Default
     private Integer sortOrder = 0;
 
-    @Column(nullable = false)
+    @Column(name = "is_active", nullable = false)
     @Builder.Default
-    private Boolean active = true;
+    private Boolean isActive = true;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "community_id", nullable = false)
@@ -57,9 +57,6 @@ public class VmsVendorCategory {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
     }
-
-    public Boolean getIsActive() { return active; }
-    public void setIsActive(Boolean active) { this.active = active; }
 
     @PreUpdate
     protected void onUpdate() {

@@ -1,7 +1,7 @@
 package com.manacommunity.api.vendor.service;
 
-import com.manacommunity.api.exception.ResourceNotFoundException;
-import com.manacommunity.api.model.Community;
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.model.Community;
 import com.manacommunity.api.vendor.dto.*;
 import com.manacommunity.api.vendor.entity.*;
 import com.manacommunity.api.vendor.repository.VmsVendorCategoryRepository;
@@ -45,14 +45,27 @@ public class VmsServiceCatalogService {
     }
 
     @Transactional(readOnly = true)
+    public List<VendorServiceResponse> getVendorServices(Long vendorId, Long communityId) {
+        vendorRepo.findByIdAndCommunityId(vendorId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
+        return getVendorServices(vendorId);
+    }
+
+    @Transactional(readOnly = true)
     public VendorServiceResponse getById(Long id) {
         return toResponse(serviceRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Service", id)));
     }
 
+    @Transactional(readOnly = true)
+    public VendorServiceResponse getById(Long id, Long communityId) {
+        return toResponse(serviceRepo.findByIdAndCommunityId(id, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Service", id)));
+    }
+
     @Transactional
     public VendorServiceResponse create(VendorServiceRequest req, Long vendorId, Community community) {
-        VmsVendor vendor = vendorRepo.findById(vendorId)
+        VmsVendor vendor = vendorRepo.findByIdAndCommunityId(vendorId, community.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
         VmsVendorCategory category = categoryRepo.findById(req.getCategoryId())
                 .orElseThrow(() -> new ResourceNotFoundException("Category", req.getCategoryId()));
@@ -76,7 +89,14 @@ public class VmsServiceCatalogService {
 
     @Transactional
     public VendorServiceResponse update(Long id, VendorServiceRequest req) {
-        VmsVendorService svc = serviceRepo.findById(id)
+        return update(id, req, null);
+    }
+
+    @Transactional
+    public VendorServiceResponse update(Long id, VendorServiceRequest req, Long communityId) {
+        VmsVendorService svc = (communityId != null
+                ? serviceRepo.findByIdAndCommunityId(id, communityId)
+                : serviceRepo.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Service", id));
         svc.setName(req.getName());
         svc.setDescription(req.getDescription());
@@ -91,7 +111,14 @@ public class VmsServiceCatalogService {
 
     @Transactional
     public void delete(Long id) {
-        VmsVendorService svc = serviceRepo.findById(id)
+        delete(id, null);
+    }
+
+    @Transactional
+    public void delete(Long id, Long communityId) {
+        VmsVendorService svc = (communityId != null
+                ? serviceRepo.findByIdAndCommunityId(id, communityId)
+                : serviceRepo.findById(id))
                 .orElseThrow(() -> new ResourceNotFoundException("Service", id));
         svc.setStatus(VmsVendorService.ServiceStatus.DELETED);
         serviceRepo.save(svc);
@@ -122,3 +149,4 @@ public class VmsServiceCatalogService {
                 .build();
     }
 }
+
