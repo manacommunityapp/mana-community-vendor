@@ -50,6 +50,13 @@ public class VmsWorkOrderService {
     }
 
     @Transactional(readOnly = true)
+    public Page<WorkOrderResponse> getVendorWorkOrders(Long vendorId, Long communityId, String status, Pageable pageable) {
+        vendorRepo.findByIdAndCommunityId(vendorId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
+        return getVendorWorkOrders(vendorId, status, pageable);
+    }
+
+    @Transactional(readOnly = true)
     public WorkOrderResponse getById(Long id, Long communityId) {
         return toResponse(workOrderRepo.findByIdAndCommunityId(id, communityId)
                 .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", id)));
@@ -73,7 +80,7 @@ public class VmsWorkOrderService {
                 .build();
 
         if (req.getVendorId() != null) {
-            VmsVendor vendor = vendorRepo.findById(req.getVendorId())
+            VmsVendor vendor = vendorRepo.findByIdAndCommunityId(req.getVendorId(), community.getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Vendor", req.getVendorId()));
             wo.setVendor(vendor);
             wo.setStatus(VmsWorkOrder.WorkOrderStatus.ASSIGNED);
@@ -94,7 +101,7 @@ public class VmsWorkOrderService {
     public WorkOrderResponse assignVendor(Long id, Long vendorId, Long communityId) {
         VmsWorkOrder wo = workOrderRepo.findByIdAndCommunityId(id, communityId)
                 .orElseThrow(() -> new ResourceNotFoundException("WorkOrder", id));
-        VmsVendor vendor = vendorRepo.findById(vendorId)
+        VmsVendor vendor = vendorRepo.findByIdAndCommunityId(vendorId, communityId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vendor", vendorId));
         wo.setVendor(vendor);
         wo.setStatus(VmsWorkOrder.WorkOrderStatus.ASSIGNED);

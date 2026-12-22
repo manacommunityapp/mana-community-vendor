@@ -11,6 +11,7 @@ import com.manacommunity.api.vendor.entity.VmsWorkOrder;
 import com.manacommunity.api.vendor.repository.VmsContractRepository;
 import com.manacommunity.api.vendor.repository.VmsContractSlaRepository;
 import com.manacommunity.api.vendor.repository.VmsSlaBreachLogRepository;
+import com.manacommunity.common.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -36,7 +37,17 @@ public class VmsSlaMonitoringService {
     public VmsContractSla createContractSla(Long contractId, CreateContractSlaRequestDto dto) {
         VmsContract contract = contractRepository.findById(contractId)
                 .orElseThrow(() -> new IllegalArgumentException("Contract not found: " + contractId));
+        return saveContractSla(contract, dto);
+    }
 
+    @Transactional
+    public VmsContractSla createContractSla(Long contractId, Long communityId, CreateContractSlaRequestDto dto) {
+        VmsContract contract = contractRepository.findByIdAndCommunityId(contractId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contract", contractId));
+        return saveContractSla(contract, dto);
+    }
+
+    private VmsContractSla saveContractSla(VmsContract contract, CreateContractSlaRequestDto dto) {
         VmsContractSla sla = VmsContractSla.builder()
                 .contract(contract)
                 .metricName(dto.getMetricName())
@@ -52,6 +63,13 @@ public class VmsSlaMonitoringService {
 
     @Transactional(readOnly = true)
     public List<VmsContractSla> getContractSlas(Long contractId) {
+        return contractSlaRepository.findByContractIdOrderBySortOrderAsc(contractId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<VmsContractSla> getContractSlas(Long contractId, Long communityId) {
+        contractRepository.findByIdAndCommunityId(contractId, communityId)
+                .orElseThrow(() -> new ResourceNotFoundException("Contract", contractId));
         return contractSlaRepository.findByContractIdOrderBySortOrderAsc(contractId);
     }
 
@@ -140,6 +158,12 @@ public class VmsSlaMonitoringService {
     @Transactional(readOnly = true)
     public Page<SlaBreachResponseDto> getBreachesByVendor(Long vendorId, Pageable pageable) {
         return breachLogRepository.findByVendorIdOrderByBreachTimeDesc(vendorId, pageable).map(this::toDto);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<SlaBreachResponseDto> getBreachesByVendor(Long vendorId, Long communityId, Pageable pageable) {
+        return breachLogRepository.findByVendorIdAndCommunityIdOrderByBreachTimeDesc(vendorId, communityId, pageable)
+                .map(this::toDto);
     }
 
     private SlaBreachResponseDto toDto(VmsSlaBreachLog b) {

@@ -13,6 +13,7 @@ import java.util.Optional;
 public interface VmsSlaBreachLogRepository extends JpaRepository<VmsSlaBreachLog, Long> {
     Page<VmsSlaBreachLog> findByCommunityIdOrderByBreachTimeDesc(Long communityId, Pageable pageable);
     Page<VmsSlaBreachLog> findByVendorIdOrderByBreachTimeDesc(Long vendorId, Pageable pageable);
+    Page<VmsSlaBreachLog> findByVendorIdAndCommunityIdOrderByBreachTimeDesc(Long vendorId, Long communityId, Pageable pageable);
     List<VmsSlaBreachLog> findByWorkOrderId(Long workOrderId);
     Optional<VmsSlaBreachLog> findByIdAndCommunityId(Long id, Long communityId);
 }

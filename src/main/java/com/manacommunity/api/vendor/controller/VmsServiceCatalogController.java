@@ -45,14 +45,20 @@ public class VmsServiceCatalogController {
 
     @GetMapping("/vendor/{vendorId}")
     @PreAuthorize("hasAuthority('View Vendor Management')")
-    public ResponseEntity<List<VendorServiceResponse>> getVendorServices(@PathVariable Long vendorId) {
-        return ResponseEntity.ok(serviceCatalogService.getVendorServices(vendorId));
+    public ResponseEntity<List<VendorServiceResponse>> getVendorServices(
+            @PathVariable Long vendorId,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
+        return ResponseEntity.ok(serviceCatalogService.getVendorServices(vendorId, user.getCommunity().getId()));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('View Vendor Management')")
-    public ResponseEntity<VendorServiceResponse> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(serviceCatalogService.getById(id));
+    public ResponseEntity<VendorServiceResponse> getById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
+        return ResponseEntity.ok(serviceCatalogService.getById(id, user.getCommunity().getId()));
     }
 
     @PostMapping("/vendor/{vendorId}")
@@ -70,14 +76,19 @@ public class VmsServiceCatalogController {
     @PreAuthorize("hasAuthority('Manage Vendors')")
     public ResponseEntity<VendorServiceResponse> update(
             @PathVariable Long id,
-            @Valid @RequestBody VendorServiceRequest req) {
-        return ResponseEntity.ok(serviceCatalogService.update(id, req));
+            @Valid @RequestBody VendorServiceRequest req,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
+        return ResponseEntity.ok(serviceCatalogService.update(id, req, user.getCommunity().getId()));
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('Manage Vendors')")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        serviceCatalogService.delete(id);
+    public ResponseEntity<Void> delete(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
+        serviceCatalogService.delete(id, user.getCommunity().getId());
         return ResponseEntity.noContent().build();
     }
 }

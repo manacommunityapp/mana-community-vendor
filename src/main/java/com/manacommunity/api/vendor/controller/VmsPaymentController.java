@@ -41,9 +41,11 @@ public class VmsPaymentController {
     public ResponseEntity<Page<PaymentResponse>> getVendorPayments(
             @PathVariable Long vendorId,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AppUser user = loggedInUserService.resolve(principal);
         PageRequest pageable = PageRequest.of(page, Math.min(size, 50), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return ResponseEntity.ok(paymentService.getVendorPayments(vendorId, pageable));
+        return ResponseEntity.ok(paymentService.getVendorPayments(vendorId, user.getCommunity().getId(), pageable));
     }
 
     @GetMapping("/{id}")
