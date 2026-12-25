@@ -234,15 +234,10 @@ public class SecurityConfig { // BUG FIX: was package-private
                 // Swagger / API-docs are handled by the dedicated docsFilterChain above.
                 // Seeding endpoints stay SUPER_ADMIN-only.
                 .requestMatchers("/api/admin/seed/**").hasRole(ROLE_SUPER_ADMIN)
-                .requestMatchers("/api/auth/**").permitAll()
                 // STOMP/WebSocket handshake — the CONNECT frame is authenticated
                 // separately by WebSocketConfig's channel interceptor (JWT in the
                 // STOMP headers), so the HTTP upgrade itself is permitted.
                 .requestMatchers("/ws/**").permitAll()
-                // Public email-OTP verification + shareable event lookup that back the
-                // secure registration form (the registration POST stays authenticated).
-                .requestMatchers("/api/otp/**").permitAll()
-                .requestMatchers("/api/communities/**").permitAll()
                 .requestMatchers("/api/vms/**", "/api/vendor/**").authenticated()
                 // AI Chat Agent — requires authentication; the controller itself
                 // validates community membership and active status.
